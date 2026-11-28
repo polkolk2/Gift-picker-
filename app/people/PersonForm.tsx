@@ -19,6 +19,16 @@ export default function PersonForm({ person }: { person?: Recipient }) {
         <label>Budget from ($)<input name="budget_min" type="number" min="0" defaultValue={person?.budget_min ?? 25} /></label>
         <label>Budget up to ($)<input name="budget_max" type="number" min="5" defaultValue={person?.budget_max ?? 75} /></label>
       </div>
+      <fieldset className="stack tight">
+        <legend>Shipping address (optional). Gifts to them ship here as soon as you pay.</legend>
+        <div className="grid">
+          <label>Street address<input name="ship_line1" autoComplete="off" defaultValue={person?.ship_to?.line1 ?? ""} /></label>
+          <label>Apt, suite (optional)<input name="ship_line2" autoComplete="off" defaultValue={person?.ship_to?.line2 ?? ""} /></label>
+          <label>State<input name="ship_state" maxLength={2} placeholder="MA" defaultValue={person?.ship_to?.state ?? ""} /></label>
+          <label>ZIP<input name="ship_zip" inputMode="numeric" maxLength={10} defaultValue={person?.ship_to?.postal_code ?? ""} /></label>
+        </div>
+        <p className="muted">Uses the city above. US addresses only.</p>
+      </fieldset>
       <label>Likes (comma separated)<input name="likes" defaultValue={person?.likes.join(", ")} placeholder={INTERESTS.slice(0, 5).join(", ")} /></label>
       <label>Dislikes (comma separated)<input name="dislikes" defaultValue={person?.dislikes.join(", ")} /></label>
       <label>Notes<textarea name="notes" rows={2} defaultValue={person?.notes ?? ""} placeholder="Shoe size, favorite team, already has a Switch..." /></label>

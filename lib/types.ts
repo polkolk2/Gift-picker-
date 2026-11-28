@@ -15,6 +15,8 @@ export type Recipient = {
   budget_min: number;
   budget_max: number;
   notes: string | null;
+  /** Saved US shipping address; gifts to them ship here as soon as they're paid. */
+  ship_to?: { name: string; line1: string; line2?: string | null; city: string; state: string; postal_code: string; country: string } | null;
 };
 
 export type LifeEvent = {

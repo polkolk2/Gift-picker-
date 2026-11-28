@@ -5,7 +5,7 @@ import { AMAZON_REL, ASSOCIATE_STATEMENT } from "@/lib/amazon";
 import type { AmazonIdea } from "@/lib/amazon-ideas";
 
 type Question = { q: string; options: string[] };
-type Delivery = "text" | "link" | "ship";
+type Delivery = "text" | "link" | "ship" | "saved";
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const arrives = (d: number) => (d <= 8 ? "about a week" : d <= 14 ? "1 to 2 weeks" : d <= 21 ? "2 to 3 weeks" : "3 to 4 weeks");
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -28,6 +28,7 @@ export default function GiftFlow(props: {
   recipientId?: string; name?: string; email?: string | null; defaultOccasion?: string; signedIn?: boolean;
   perkPercent?: number; // set when the family discount applies to this giver's next gift
   budgetLabel?: string; // "Company budget" for a business's employees
+  savedAddress?: string; // short form of the person's saved address, like "Boston, MA"
 }) {
   const quick = !props.recipientId;
   const [name, setName] = useState(props.name ?? "");
@@ -44,7 +45,7 @@ export default function GiftFlow(props: {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState("");
-  const [delivery, setDelivery] = useState<Delivery>("text");
+  const [delivery, setDelivery] = useState<Delivery>(props.savedAddress ? "saved" : "text");
   const [toEmail, setToEmail] = useState(props.email ?? "");
   const [toPhone, setToPhone] = useState("");
   const [message, setMessage] = useState("");
@@ -249,6 +250,7 @@ export default function GiftFlow(props: {
       {picks.length > 0 && props.signedIn && (
         <div className="card stack">
           <strong>How should it get to {who}?</strong>
+          {props.savedAddress && option("saved", "Ship to their saved address", `${props.savedAddress}. It ships as soon as you pay.`)}
           {option("text", "Text them a gift link", "They add their own address and can swap it for anything worth the same or less.")}
           {delivery === "text" && (
             <input type="tel" inputMode="tel" autoComplete="off" placeholder="Their phone number" value={toPhone} onChange={(e) => setToPhone(e.target.value)} />

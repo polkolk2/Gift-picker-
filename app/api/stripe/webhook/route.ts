@@ -38,10 +38,11 @@ export async function POST(req: Request) {
     : null;
   const { data: order } = await db
     .from("orders")
-    .update({ status: "paid", ship_to: shipTo, stripe_payment_intent: paymentIntent })
+    // A saved address is already on the order; only an address typed at checkout replaces it.
+    .update({ status: "paid", ...(shipTo ? { ship_to: shipTo } : {}), stripe_payment_intent: paymentIntent })
     .eq("id", orderId)
     .eq("status", "pending") // ignore repeat deliveries of the same event
-    .select("id, owner_id, product, delivery, perk_applied")
+    .select("id, owner_id, product, delivery, perk_applied, ship_to")
     .single();
   if (!order) return NextResponse.json({ ok: true });
 
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
   if (order.delivery === "link" || order.delivery === "text") {
     await issueGiftLink(db, order.id); // ships once the recipient claims it
   } else {
-    const result = await fulfill({ id: order.id, sku: order.product.sku, shipTo, message: order.product.message });
+    const result = await fulfill({ id: order.id, sku: order.product.sku, shipTo: shipTo ?? (order.ship_to as ShipTo | null), message: order.product.message });
     await db.from("orders").update(result.ok ? { status: "ordered", fulfillment_ref: result.ref } : { status: "failed", fulfillment_ref: result.reason }).eq("id", order.id);
   }
   return NextResponse.json({ ok: true });

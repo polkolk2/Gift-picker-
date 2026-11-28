@@ -12,16 +12,16 @@ import { site } from "@/lib/email";
 // "text": the recipient gets a gift link, which the giver texts from their phone.
 // "link": the gift link is emailed to the recipient.
 // Both let the recipient add their own address and swap. "ship": the giver
-// types the address at checkout.
+// types the address at checkout. "saved": it ships to the person's saved address.
 // The price always comes from the catalog on the server, never from the browser:
 // source price plus your markup, as one line, with no fees.
 export async function POST(req: Request) {
   const { supabase, user } = await requireUser();
   if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  let r: { id: string | null; name: string; email: string | null; org_id: string | null };
+  let r: { id: string | null; name: string; email: string | null; org_id: string | null; ship_to?: unknown };
   if (body.recipientId) {
-    const { data } = await supabase.from("recipients").select("id,name,email,org_id").eq("id", String(body.recipientId)).single();
+    const { data } = await supabase.from("recipients").select("id,name,email,org_id,ship_to").eq("id", String(body.recipientId)).single();
     if (!data) return NextResponse.json({ error: "Person not found" }, { status: 404 });
     r = data;
   } else {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const product = await productSource.get(String(body.sku));
   if (!product) return NextResponse.json({ error: "That gift isn't available" }, { status: 404 });
 
-  const delivery = body.delivery === "link" || body.delivery === "text" ? body.delivery : "ship";
+  const delivery = body.delivery === "link" || body.delivery === "text" || (body.delivery === "saved" && r.ship_to) ? body.delivery : "ship";
   const email = String(body.recipientEmail ?? r.email ?? "").trim();
   const recipientEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
   const digits = String(body.recipientPhone ?? "").replace(/\D/g, "");
@@ -60,6 +60,7 @@ export async function POST(req: Request) {
       sender_name: (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || user.email?.split("@")[0] || null,
       recipient_email: delivery === "link" ? recipientEmail : null,
       recipient_phone: delivery === "text" ? recipientPhone : null,
+      ship_to: delivery === "saved" ? r.ship_to : null, // shipped as soon as it's paid
     })
     .select("id")
     .single();

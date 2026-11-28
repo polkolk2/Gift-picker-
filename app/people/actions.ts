@@ -6,6 +6,14 @@ import { requireUser } from "@/lib/supabase/server";
 const list = (v: FormDataEntryValue | null) =>
   String(v ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+/** A saved US address, only when every needed part is filled in. */
+function shipTo(form: FormData) {
+  const v = (k: string) => String(form.get(k) ?? "").trim();
+  const line1 = v("ship_line1"), city = v("city"), state = v("ship_state").toUpperCase(), zip = v("ship_zip");
+  if (!line1 || !city || !/^[A-Z]{2}$/.test(state) || !/^\d{5}(-\d{4})?$/.test(zip)) return null;
+  return { name: v("name").slice(0, 80), line1: line1.slice(0, 120), line2: v("ship_line2").slice(0, 120) || null, city: city.slice(0, 80), state, postal_code: zip, country: "US" };
+}
+
 export async function savePerson(form: FormData) {
   const { supabase, user } = await requireUser();
   if (!user) redirect("/login");
@@ -22,6 +30,7 @@ export async function savePerson(form: FormData) {
     budget_min: Number(form.get("budget_min") ?? 25),
     budget_max: Number(form.get("budget_max") ?? 75),
     notes: String(form.get("notes") ?? "").trim() || null,
+    ship_to: shipTo(form),
   };
   if (!row.name) return;
   const id = String(form.get("id") ?? "");

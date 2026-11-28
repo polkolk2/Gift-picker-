@@ -137,3 +137,5 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;te
 .gift:hover .thumb img{transform:scale(1.03)}
 .gift .thumb .badge{z-index:1}
 .free-ship{color:var(--good)}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0}
+legend{font-size:13px;color:var(--muted);padding:0 6px}
