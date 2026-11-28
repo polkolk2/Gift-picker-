@@ -126,3 +126,16 @@ FEED_CATEGORIES.push(
   { ...S, name: "Relax at home", keywords: ["foot massager", "neck massager", "heated blanket", "massage cushion"], tags: ["wellness", "home"], styles: ["cozy", "personal care"], ages: [18, 99], emoji: "💆" },
   { ...S, name: "Her classics", keywords: ["jewelry box", "silk pajamas", "leather handbag women", "pearl necklace"], tags: ["fashion", "jewelry"], styles: ["classy"], sex: "f", ages: [18, 99], emoji: "👜" },
 );
+
+// Quality kids' toys in the style of a good toy shop (wooden, Montessori, pretend
+// play, building, plush), priced above the cheap end so they feel like real gifts.
+export const KIDS_QUALITY_FROM = FEED_CATEGORIES.length;
+const K = { ids: [] as string[], minUsd: 15, maxUsd: 150 };
+FEED_CATEGORIES.push(
+  { ...K, name: "Wooden toys", keywords: ["wooden toys", "montessori toys", "wooden train set", "wooden puzzle", "wooden shape sorter", "wooden stacking"], tags: ["wooden toys", "building toys"], styles: ["creative", "practical"], ages: [1, 6], emoji: "🪵" },
+  { ...K, name: "Pretend play", keywords: ["wooden kitchen playset", "dollhouse", "doctor kit kids", "tool bench kids", "play tent kids"], tags: ["pretend play"], styles: ["fun", "creative"], ages: [2, 8], emoji: "🏠" },
+  { ...K, name: "Build and learn", keywords: ["magnetic tiles", "marble run", "stem kit kids", "building blocks kids"], tags: ["building toys", "science"], styles: ["creative", "techy"], ages: [3, 12], emoji: "🧲" },
+  { ...K, name: "Ride-ons and outdoor", keywords: ["balance bike", "kids scooter", "ride on toy", "sand toys set"], tags: ["sports", "outdoors"], styles: ["outdoor", "fun"], ages: [2, 8], emoji: "🛴" },
+  { ...K, minUsd: 12, name: "Soft toys", keywords: ["plush toy large", "weighted plush"], tags: ["plush"], styles: ["cozy"], ages: [0, 12], emoji: "🧸" },
+);
+
