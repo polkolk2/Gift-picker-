@@ -91,6 +91,8 @@ export function deliverableBy(products: Product[], byDate?: string) {
 // Words that make a product feel like a real present, and ones that make it a chore.
 const GIFTY = ["projector", "speaker", "earbuds", "headphones", "smartwatch", "smart watch", "drone", "camera", "building", "lego", "plush", "galaxy", "sunset", "lamp", "light", "karaoke", "microphone", "controller", "console", "keyboard", "necklace", "bracelet", "earrings", "ring", "jewelry", "watch", "wallet", "blanket", "mug", "tumbler", "kit", "set", "puzzle", "game", "rc ", "remote control", "massager", "diffuser", "candle", "bow tie", "palette", "grill", "golf", "telescope", "microscope"];
 const CHORE = ["trimmer", "clipper", "shaver", "straightener", "curling", "gloves", "flashlight", "cushion", "pad", "tackle", "bag", "cover", "holder", "stand", "charger", "power bank", "humidifier", "towel", "sleeping bag", "brush", "eraser", "mirror", "pole", "taillight", "bike light"];
+const LEARNING_TAGS = new Set(["science", "building toys", "wooden toys", "puzzles", "pretend play", "art", "music", "crafts", "board games"]);
+
 function giftiness(name: string) {
   const n = ` ${name.toLowerCase()} `;
   return (GIFTY.some((w) => n.includes(w)) ? 2 : 0) - (CHORE.some((w) => n.includes(w)) ? 2 : 0);
@@ -124,6 +126,9 @@ export function rank(products: Product[], c: Criteria): Pick[] {
   if (openSex) { const uni = pool.filter((p) => p.sex === "any"); if (uni.length >= 6) pool = uni; }
   // No age given: assume a grown-up, so leave out toys made only for kids.
   if (c.age == null) { const grown = pool.filter((p) => p.ages[1] >= 25 && p.ages[0] <= 25); if (grown.length >= 6) pool = grown; }
+  // A child: keep to toys made for kids, not a night light or fishing lures that happen to allow their age.
+  const kid = c.age != null && c.age < 13;
+  if (kid) { const toys = pool.filter((p) => p.ages[1] <= 17); if (toys.length >= 3) pool = toys; }
 
   const scored = pool.map((p) => {
     let s = 0;
@@ -138,6 +143,8 @@ export function rank(products: Product[], c: Criteria): Pick[] {
     s += Math.min(2, (p.popularity ?? 0) / 50);
     // Would it feel like a gift? Fun, wow or keepsake items beat chores.
     s += giftiness(p.name);
+    // For children, good-quality learning toys (building, science, pretend play, art) first.
+    if (kid && p.tags.some((t) => LEARNING_TAGS.has(t))) s += 3;
     return { p, s };
   }).sort((a, b) => b.s - a.s || (b.p.popularity ?? 0) - (a.p.popularity ?? 0) || b.p.priceCents - a.p.priceCents);
 

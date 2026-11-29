@@ -67,9 +67,23 @@ const BY_OCCASION: Record<string, [string, string][]> = {
 };
 const FALLBACK: [string, string][] = [["Unique gift idea", "🎁"], ["Gift basket", "🧺"], ["Personalized gift", "🖋️"]];
 
+// Searches for children, by age: good-quality, educational, fun toys (the Kidstuff
+// idea), so a 4-year-old isn't offered candles or a charging stand.
+const KIDS_SEARCHES: [number, [string, string][]][] = [
+  [2, [["Montessori toys for toddlers", "🧸"], ["Wooden stacking toy", "🪵"], ["Busy board", "🔘"], ["Shape sorter", "🔺"], ["Push walker toy", "🚶"], ["Toddler musical instruments", "🥁"]]],
+  [5, [["Magnetic tiles", "🧲"], ["Wooden play kitchen", "🍳"], ["Wooden puzzles", "🧩"], ["Doctor play set", "🩺"], ["Art easel", "🎨"], ["Balance bike", "🚲"]]],
+  [9, [["Science kit", "🧪"], ["Marble run", "🌀"], ["STEM building set", "⚙️"], ["LEGO set", "🧱"], ["Kids microscope", "🔬"], ["Craft kit", "✂️"]]],
+  [12, [["Coding robot", "🤖"], ["Snap Circuits kit", "⚡"], ["Kids telescope", "🔭"], ["LEGO Technic set", "🧱"], ["Model building kit", "✈️"], ["Strategy board game", "♟️"]]],
+];
+
 /** Up to `n` Amazon searches that fit the finder's criteria and the picks just shown. */
 export function amazonIdeas(c: Criteria, pickTags: string[] = [], n = 10): AmazonIdea[] {
   const avoid = new Set(c.avoid ?? []);
+  if (c.age != null && c.age < 13) {
+    const age = c.age;
+    const list = (KIDS_SEARCHES.find(([upTo]) => age <= upTo) ?? KIDS_SEARCHES[KIDS_SEARCHES.length - 1])[1];
+    return list.slice(0, n).map(([label, emoji]) => ({ label, emoji, url: amazonLink({ query: label }), kind: "search" as const }));
+  }
   const sources: [string, string][][] = [];
   // Their chosen styles lead, then what they like, then what the picks above are about.
   for (const s of c.styles ?? []) if (BY_STYLE[s]) sources.push(BY_STYLE[s]);
@@ -91,7 +105,7 @@ export function amazonIdeas(c: Criteria, pickTags: string[] = [], n = 10): Amazo
   return out.map(([label, emoji]) => ({ label, emoji, url: amazonLink({ query: `${label}${forWho}` }), kind: "search" as const }));
 }
 
-type AmazonItemRow = { url: string; name: string; emoji: string | null; image_src: string | null; embed_src: string | null; tags: string[]; occasions: string[]; sex: string; age_min: number; age_max: number; price_usd: number | null; rank: number | null };
+type AmazonItemRow = { url: string; name: string; emoji: string | null; image_src: string | null; embed_src: string | null; tags: string[]; occasions: string[]; sex: string; age_min: number; age_max: number; price_usd: number | null; rank: number | null; curated: string | null };
 
 // Styles map to the item tags that fit them, so a "classy" or "techy" choice favors those picks.
 const STYLE_TAGS: Record<string, string[]> = {
@@ -100,6 +114,8 @@ const STYLE_TAGS: Record<string, string[]> = {
   foodie: ["cooking", "coffee", "tea", "bbq"], fun: ["gaming", "board games", "unique"], practical: ["home", "travel", "tech"],
 };
 
+const LEARNING_TAGS = new Set(["science", "building toys", "wooden toys", "puzzles", "pretend play", "art", "music", "crafts", "board games"]);
+
 /**
  * Up to `n` real Amazon products you added on /admin (from SiteStripe links)
  * that suit this person, best match first. No prices or pictures: Amazon only
@@ -107,12 +123,13 @@ const STYLE_TAGS: Record<string, string[]> = {
  */
 export async function amazonItems(c: Criteria, n = 5): Promise<(AmazonIdea & { tags: string[] })[]> {
   const { data } = await supabaseAdmin().from("amazon_items")
-    .select("url, name, emoji, image_src, embed_src, tags, occasions, sex, age_min, age_max, price_usd, rank").eq("active", true).limit(2000);
+    .select("url, name, emoji, image_src, embed_src, tags, occasions, sex, age_min, age_max, price_usd, rank, curated").eq("active", true).limit(2000);
   const avoid = new Set(c.avoid ?? []);
   const likes = new Set([...(c.likes ?? []), ...(c.boost ?? [])]);
   const styled = new Set((c.styles ?? []).flatMap((s) => STYLE_TAGS[s] ?? []));
   // Hand-picked items carry a typical price; keep them inside the chosen budget (with a little give).
   const lo = c.minCents / 100 * 0.85, hi = c.maxCents / 100 * 1.1;
+  const kid = c.age != null && c.age < 13;
   return ((data ?? []) as AmazonItemRow[])
     .filter((x) => (c.age == null || (c.age >= x.age_min && c.age <= x.age_max))
       && (!c.sex || c.sex === "any" || x.sex === "any" || x.sex === c.sex)
@@ -120,7 +137,9 @@ export async function amazonItems(c: Criteria, n = 5): Promise<(AmazonIdea & { t
       && (!c.occasion || !x.occasions.length || x.occasions.includes(c.occasion))
       && (x.price_usd == null || !c.maxCents || (x.price_usd >= lo && x.price_usd <= hi)))
     .map((x) => ({ x, score: x.tags.filter((t) => likes.has(t)).length * 3 + x.tags.filter((t) => styled.has(t)).length * 2
-      + trendScore(x.name, c.age, c.sex) + (x.sex !== "any" ? 1 : 0) + (x.rank != null ? (11 - Math.min(x.rank, 10)) * 0.2 : 0) }))
+      + trendScore(x.name, c.age, c.sex) + (x.sex !== "any" ? 1 : 0) + (x.rank != null ? (11 - Math.min(x.rank, 10)) * 0.2 : 0)
+      // For children, good-quality learning toys come first.
+      + (kid ? x.tags.filter((t) => LEARNING_TAGS.has(t)).length + (x.curated === "kidstuff-edu" ? 1.5 : 0) : 0) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, n)
     .map(({ x }) => ({ label: x.name, emoji: x.emoji || "🎁", url: x.url, kind: "item" as const, image: x.image_src, embed: x.embed_src, tags: x.tags }));
