@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { FEED_CATEGORIES, type FeedCategory } from "@/lib/cj-categories";
-import { cheapestShipping, cjCategories, cjEnabled, cjList, cjProduct, type CjListItem } from "@/lib/cj";
+import { cheapestShipping, cjEnabled, cjList, cjProduct, type CjListItem } from "@/lib/cj";
 
 /**
  * Pulls whole CJdropshipping categories into the catalog (lib/cj-categories.ts).
@@ -45,12 +45,6 @@ const maxDays = (d: unknown) => Math.max(0, ...String(d ?? "").split(/[^0-9]+/).
 export async function GET(req: Request) {
   const url = new URL(req.url);
   if (url.searchParams.get("resume") === "1") return resume();
-  // CJ's own category names under one top-level heading, e.g. ?cats=toys (public catalog data, no keys).
-  const cats = url.searchParams.get("cats");
-  if (cats && cjEnabled()) {
-    const all = await cjCategories();
-    return new NextResponse(all.filter((c) => c.first.toLowerCase().includes(cats.toLowerCase())).map((c) => `${c.id}\t${c.second} > ${c.name}`).join("\n"), { headers: { "content-type": "text/plain" } });
-  }
   const token = url.searchParams.get("token");
   const cron = !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
   if (!cron && (!process.env.IMPORT_TOKEN || token !== process.env.IMPORT_TOKEN)) {
