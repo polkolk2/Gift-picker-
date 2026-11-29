@@ -162,7 +162,7 @@ export function rank(products: Product[], c: Criteria): Pick[] {
   const usedKind = new Set<string>(), usedEmoji = new Set<string>();
   for (const { p } of scored) {
     if (out.length === 3) break;
-    if (scored.length > 6 && (usedKind.has(kind(p)) || (p.emoji && usedEmoji.has(p.emoji)))) continue;
+    if (usedKind.has(kind(p)) || (p.emoji && usedEmoji.has(p.emoji))) continue;
     usedKind.add(kind(p)); if (p.emoji) usedEmoji.add(p.emoji);
     out.push({ ...p, why: why(p) });
   }
