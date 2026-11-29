@@ -112,6 +112,7 @@ async function pull(db: Db, batch: FeedCategory[], per: number, startAt = 0) {
             const listUsd = lowPrice(h);
             if (!h.id || !title || !isFinite(listUsd) || listUsd < floor || listUsd > cap) continue;
             if (NOT_GIFTS.some((w) => title.toLowerCase().includes(w))) continue;
+            if (c.mustInclude && !c.mustInclude.some((w) => title.toLowerCase().includes(w))) continue;
             const sku = `cj-${h.id}`.toLowerCase().slice(0, 60);
             if (known.has(sku)) { kept++; continue; }
 
@@ -149,7 +150,7 @@ async function pull(db: Db, batch: FeedCategory[], per: number, startAt = 0) {
               supplier_ref: `cj:${v.vid}${warehouse === "US" ? "" : "@CN"}`,
               // CJ lists the most-stocked-by-stores items first.
               popularity: Math.max(10, 100 - pos * 2),
-              active: true,
+              active: !c.review,
             }, { onConflict: "sku" });
             if (error) throw new Error(`save: ${error.message}`);
             known.add(sku);

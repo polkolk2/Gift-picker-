@@ -17,6 +17,8 @@ export type FeedCategory = {
   maxUsd?: number; // CJ price cap, 80 by default
   minUsd?: number; // skip anything cheaper (for the pricier gifts below)
   keywords?: string[]; // CJ searches across categories, used with or instead of ids
+  mustInclude?: string[]; // keep only titles with one of these words (keyword searches drift)
+  review?: boolean; // save switched off, to be checked by hand before shoppers see them
 };
 
 export const FEED_CATEGORIES: FeedCategory[] = [
@@ -139,3 +141,18 @@ FEED_CATEGORIES.push(
   { ...K, minUsd: 12, name: "Soft toys", keywords: ["plush toy large", "weighted plush"], tags: ["plush"], styles: ["cozy"], ages: [0, 12], emoji: "🧸" },
 );
 
+
+// Educational, good-quality toys in the spirit of Kidstuff (kidstuff.com.au):
+// learning toys, pretend play, building and STEM, music and art, outdoor play.
+// Keyword searches drift into furniture and junk, so titles must look like toys
+// and everything is saved switched off until checked by hand.
+export const KIDS_EDU_FROM = FEED_CATEGORIES.length;
+const KIDS_WORDS = ["toy", "kid", "child", "baby", "toddler", "montessori", "puzzle", "game", "educational", "learning", "stem", "block", "magnetic", "xylophone", "drum", "easel", "kite", "binocular", "microscope", "telescope", "abacus", "robot", "kit", "play"];
+const E = { ids: [] as string[], minUsd: 12, maxUsd: 150, mustInclude: KIDS_WORDS, review: true };
+FEED_CATEGORIES.push(
+  { ...E, name: "Learning toys", keywords: ["montessori busy board", "wooden abacus", "wooden alphabet puzzle", "learning clock toy", "toy cash register", "educational learning toys", "kids microscope kit", "kids telescope", "science experiment kit kids"], tags: ["science", "puzzles"], styles: ["creative", "practical"], ages: [2, 9], emoji: "🧮" },
+  { ...E, name: "Pretend play, classic", keywords: ["kids play kitchen", "wooden tea set toy", "doctor play set kids", "wooden dollhouse", "toy tool set kids", "play food set wooden"], tags: ["pretend play"], styles: ["fun", "creative"], ages: [2, 7], emoji: "🍳" },
+  { ...E, name: "Build and code", keywords: ["magnetic building tiles", "marble run toy", "wooden building blocks", "gear building toy", "coding robot kids", "electronic circuit kit kids"], tags: ["building toys", "science"], styles: ["creative", "techy"], ages: [3, 12], emoji: "🧲" },
+  { ...E, name: "Music and art", keywords: ["kids art easel", "kids craft kit", "kids drawing board", "kids xylophone", "kids drum set", "toddler musical instruments"], tags: ["art", "music", "crafts"], styles: ["creative", "fun"], ages: [2, 10], emoji: "🎨" },
+  { ...E, name: "Outdoor learning", keywords: ["sand water table kids", "kids gardening tools", "kite for kids", "bug catcher kit", "kids binoculars", "balance bike toddler"], tags: ["outdoors", "science"], styles: ["outdoor", "fun"], ages: [2, 10], emoji: "🪁" },
+);
